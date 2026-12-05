@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KusumFund — Smart Digital Wallet</title>
+  <style>
+    :root { --primary: #065f46; --accent: #10b981; --bg: #f8fafc; --text: #0f172a; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: linear-gradient(135deg, #ecfdf5 0%, #f1f5f9 100%); min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; padding: 16px; color: var(--text); }
+    .shell { width: 100%; max-width: 440px; background: #fff; border-radius: 20px; padding: 28px; box-shadow: 0 20px 40px rgba(6, 95, 70, 0.08); }
+    .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .brand h1 { margin: 0; font-size: 1.5rem; color: var(--primary); letter-spacing: -0.5px; }
+    .badge { background: #d1fae5; color: #065f46; font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 20px; }
+    .tabs button { padding: 10px; border: none; border-radius: 9px; font-weight: 600; cursor: pointer; background: transparent; color: #64748b; transition: 0.2s; }
+    .tabs button.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    label { font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 11px 12px; margin-bottom: 14px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; outline: none; }
+    input:focus { border-color: var(--accent); }
+    .row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+    .btn { width: 100%; padding: 13px; background: var(--primary); color: #fff; border: none; border-radius: 11px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #047857; }
+    .wallet-card { background: linear-gradient(135deg, #064e3b 0%, #059669 100%); color: #fff; padding: 22px; border-radius: 16px; margin-bottom: 20px; position: relative; }
+    .acc-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.16); padding: 5px 12px; border-radius: 99px; font-size: 0.82rem; margin-top: 6px; cursor: pointer; }
+    .section-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 14px; margin-bottom: 14px; }
+    .section-box h3 { margin: 0 0 12px; font-size: 0.95rem; color: #334155; }
+    .hidden { display: none; }
+    .toast { padding: 12px; border-radius: 10px; margin-top: 14px; font-size: 0.88rem; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+    .toast.err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="brand">
+      <h1>KusumFund</h1>
+      <span class="badge">NDPR SECURED</span>
+    </div>
+
+    <div id="auth-view">
+      <div class="tabs">
+        <button id="t-login" class="active" onclick="switchTab('login')">Sign In</button>
+        <button id="t-reg" onclick="switchTab('reg')">Open Account</button>
+      </div>
+
+      <form id="f-login" onsubmit="handleLogin(event)">
+        <label>Account Number or Phone Number</label>
+        <input id="l-id" placeholder="e.g. 08012345678 or 10-digit account" required />
+        <label>4-Digit Transaction PIN</label>
+        <input id="l-pin" type="password" maxlength="4" placeholder="••••" required />
+        <button class="btn" type="submit">Access Wallet</button>
+      </form>
+
+      <form id="f-reg" class="hidden" onsubmit="handleRegister(event)">
+        <label>Full Name</label>
+        <input id="r-name" placeholder="e.g. Ummulkusum" required />
+        <label>Email Address</label>
+        <input id="r-email" type="email" placeholder="you@example.com" required />
+        <label>Nigerian Phone Number</label>
+        <input id="r-phone" maxlength="11" placeholder="08012345678" required />
+        <label>Identity Verification (KYC)</label>
+        <div class="row">
+          <select id="r-kyc-type"><option value="NIN">NIN</option><option value="BVN">BVN</option></select>
+          <input id="r-kyc-num" maxlength="11" placeholder="11-Digit ID" required />
+        </div>
+        <label>Create 4-Digit PIN</label>
+        <input id="r-pin" type="password" maxlength="4" placeholder="••••" required />
+        <button class="btn" type="submit">Create Free Account</button>
+      </form>
+    </div>
+
+    <div id="dash-view" class="hidden">
+      <div class="wallet-card">
+        <div style="font-size:0.85rem; opacity:0.85;" id="d-greet"></div>
+        <div style="font-size:2rem; font-weight:700; margin:8px 0;">₦<span id="d-bal">0.00</span></div>
+        <div class="acc-pill" onclick="copyAcc()" title="Click to copy">
+          <span>Acct: <strong id="d-acc"></strong></span>
+          <span>📋 Copy</span>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <h3>+ Instant Wallet Top-Up</h3>
+        <form onsubmit="handleFund(event)">
+          <input id="fund-amt" type="number" min="50" placeholder="Enter amount (₦)" required />
+          <button class="btn" type="submit">Fund Wallet</button>
+        </form>
+      </div>
+
+      <div class="section-box">
+        <h3>↗ Peer-to-Peer Transfer</h3>
+        <form onsubmit="handleTransfer(event)">
+          <input id="tr-acc" maxlength="10" placeholder="Recipient 10-Digit Account" required />
+          <input id="tr-amt" type="number" min="50" placeholder="Amount (₦)" required />
+          <input id="tr-pin" type="password" maxlength="4" placeholder="Confirm 4-Digit PIN" required />
+          <button class="btn" type="submit">Send Funds</button>
+        </form>
+      </div>
+
+      <button onclick="logout()" style="width:100%; background:none; border:none; color:#64748b; font-weight:600; cursor:pointer; padding:8px;">Sign Out</button>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script>
+    let activeAccount = "";
+
+    function switchTab(tab) {
+      document.getElementById("f-login").classList.toggle("hidden", tab !== "login");
+      document.getElementById("f-reg").classList.toggle("hidden", tab !== "reg");
+      document.getElementById("t-login").classList.toggle("active", tab === "login");
+      document.getElementById("t-reg").classList.toggle("active", tab === "reg");
+      document.getElementById("toast").classList.add("hidden");
+    }
+
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = isErr ? "toast err" : "toast";
+    }
+
+    function copyAcc() {
+      navigator.clipboard.writeText(activeAccount);
+      showToast(`Copied account number ${activeAccount} to clipboard!`);
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const res = await fetch("/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: document.getElementById("r-name").value,
+          email: document.getElementById("r-email").value,
+          phone_number: document.getElementById("r-phone").value,
+          kyc_type: document.getElementById("r-kyc-type").value,
+          kyc_number: document.getElementById("r-kyc-num").value,
+          pin: document.getElementById("r-pin").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Registration failed", true);
+      switchTab("login");
+      document.getElementById("l-id").value = data.account_number;
+      showToast(`Account created! Your Account No. ${data.account_number} is pre-filled—enter your PIN to sign in.`);
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const res = await fetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: document.getElementById("l-id").value,
+          pin: document.getElementById("l-pin").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Sign in failed", true);
+      activeAccount = data.account_number;
+      document.getElementById("d-greet").textContent = data.message;
+      document.getElementById("d-acc").textContent = activeAccount;
+      document.getElementById("d-bal").textContent = data.balance.toLocaleString("en-NG", { minimumFractionDigits: 2 });
+      document.getElementById("auth-view").classList.add("hidden");
+      document.getElementById("dash-view").classList.remove("hidden");
+      document.getElementById("toast").classList.add("hidden");
+    }
+
+    async function handleFund(e) {
+      e.preventDefault();
+      const res = await fetch("/transactions/fund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account_number: activeAccount, amount: parseFloat(document.getElementById("fund-amt").value) })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Top-up failed", true);
+      document.getElementById("d-bal").textContent = data.new_balance.toLocaleString("en-NG", { minimumFractionDigits: 2 });
+      e.target.reset();
+      showToast(data.message);
+    }
+
+    async function handleTransfer(e) {
+      e.preventDefault();
+      const res = await fetch("/transactions/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender_account: activeAccount,
+          recipient_account: document.getElementById("tr-acc").value,
+          amount: parseFloat(document.getElementById("tr-amt").value),
+          pin: document.getElementById("tr-pin").value
+        })
+      });
+    }

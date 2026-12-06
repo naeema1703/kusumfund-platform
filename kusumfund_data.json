@@ -1,0 +1,23 @@
+{
+  "3383117112": {
+    "full_name": "uu",
+    "email": "ummulqulsum1703@gmail.com",
+    "phone": "08163228682",
+    "nin_hash": "05de4a4f3337e1676ee0cb1a906ae86151211867c7876cbb1745341c74b81003",
+    "bvn_hash": null,
+    "address": "ddd",
+    "state": "Benue",
+    "dob": "2009-03-17",
+    "pin_hash": "56d5f315cf3312f1e33f250993515e272210f45eab5f60d84c892b70abfbfcfd",
+    "balance": 400.0,
+    "savings": 100.0,
+    "transactions": [
+      {
+        "time": "2026-12-06 04:52",
+        "type": "DEPOSIT",
+        "amount": 500.0,
+        "note": "\u20a6400.00 Wallet + \u20a6100.00 Auto-Saved (20%) via Flutterwave"
+      }
+    ]
+  }
+}
